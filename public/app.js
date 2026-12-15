@@ -1430,46 +1430,81 @@ const TOOTH_ROWS = {
 };
 
 const TOOTH_COLORS = [
-  {id:'', name:'Обычный', fill:'#fffdf8', stroke:'#c9b89f', root:'#e8dccd'},
-  {id:'red', name:'Удалён / отсутствует', fill:'#f7b2b2', stroke:'#d46a6a', root:'#efcaca'},
-  {id:'blue', name:'Пломба / лечен', fill:'#b9d9f7', stroke:'#6aa7d8', root:'#d6e7f5'},
-  {id:'green', name:'Здоровый', fill:'#bde3bf', stroke:'#6ab06f', root:'#d9ebda'},
-  {id:'yellow', name:'Кариес / проблема', fill:'#ffe59a', stroke:'#e0b84f', root:'#f5eac7'},
-  {id:'gray', name:'Коронка / протез', fill:'#d5dbe2', stroke:'#95a3b0', root:'#e3e7eb'},
-  {id:'purple', name:'Имплант', fill:'#ddb8e6', stroke:'#b07ac0', root:'#ead8ee'},
+  {id:'', name:'Интактный', fill:'#FFFFFF', stroke:'#D7DDE2', root:'#F3F5F7'},
+  {id:'red', name:'Удалён / отсутствует', fill:'#f28b8b', stroke:'#d85a5a', root:'#f3caca'},
+  {id:'blue', name:'Пломба', fill:'#8fc5f3', stroke:'#4f9fe0', root:'#d7eaf9'},
+  {id:'green', name:'Здоровый', fill:'#9fdba6', stroke:'#5fb86a', root:'#ddefdf'},
+  {id:'yellow', name:'Кариес', fill:'#ffd966', stroke:'#e2b93f', root:'#f7ecc2'},
+  {id:'gray', name:'Коронка', fill:'#d6dde3', stroke:'#98a7b3', root:'#e8ecef'},
+  {id:'black', name:'Эндо', fill:'#6f7680', stroke:'#3f454c', root:'#b8bdc3'},
+  {id:'purple', name:'Имплант', fill:'#d3a3df', stroke:'#ad6fc0', root:'#ead8ee'},
 ];
 function toothColorMeta(id){ return TOOTH_COLORS.find(c=>c.id===id) || TOOTH_COLORS[0]; }
 
 function toothSvg(num, colorId, selected){
   const m = toothColorMeta(colorId);
   const isUpper = ['1','2'].includes(String(num)[0]);
-  const isMolar = ['6','7','8'].includes(String(num)[1]);
-  const isPremolar = ['4','5'].includes(String(num)[1]);
-  // crown width/shape
-  const cw = isMolar ? 30 : isPremolar ? 26 : 22;
-  const ch = isMolar ? 24 : isPremolar ? 26 : 28;
-  const x0 = (40-cw)/2;
-  const crownPath = isUpper
-    ? `M${x0+4},8 Q${x0},8 ${x0},14 L${x0},${8+ch-4} Q${x0},${8+ch} ${x0+6},${8+ch} L${x0+cw-6},${8+ch} Q${x0+cw},${8+ch} ${x0+cw},${8+ch-4} L${x0+cw},14 Q${x0+cw},8 ${x0+cw-4},8 Z`
-    : `M${x0+4},${40-ch-8} Q${x0},${40-ch-8} ${x0},${40-ch-2} L${x0},26 Q${x0},32 ${x0+6},32 L${x0+cw-6},32 Q${x0+cw},32 ${x0+cw},26 L${x0+cw},${40-ch-2} Q${x0+cw},${40-ch-8} ${x0+cw-4},${40-ch-8} Z`;
-  // roots
-  let roots = '';
+  const n = String(num)[1];
+  const isMolar = ['6','7','8'].includes(n);
+  const isPremolar = ['4','5'].includes(n);
+  const isCanine = n === '3';
+  const cw = isMolar ? 34 : isPremolar ? 28 : isCanine ? 24 : 22;
+  const ch = isMolar ? 26 : isPremolar ? 28 : isCanine ? 30 : 30;
+  const x0 = (44-cw)/2;
+  const cx = 22;
+  const sel = selected ? 'filter:drop-shadow(0 0 4px rgba(26,166,166,.75));' : '';
+
+  let crownPath, rootPath, detail = '';
   if (isUpper) {
-    const ry = 8+ch;
-    if (isMolar) roots = `<path d="M${x0+6},${ry} L${x0+3},${ry+14} L${x0+8},${ry+2} M${x0+cw/2},${ry} L${x0+cw/2},${ry+16} L${x0+cw/2},${ry} M${x0+cw-6},${ry} L${x0+cw-3},${ry+14} L${x0+cw-8},${ry+2}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
-    else if (isPremolar) roots = `<path d="M${x0+7},${ry} L${x0+6},${ry+15} L${x0+cw/2},${ry+2} L${x0+cw-6},${ry+15} L${x0+cw-7},${ry}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
-    else roots = `<path d="M${x0+6},${ry} Q${x0+cw/2},${ry+2} ${x0+cw-6},${ry} L${x0+cw/2+1},${ry+16} L${x0+cw/2-1},${ry+16} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+    const top = 8;
+    const bottom = top + ch;
+    crownPath = isMolar
+      ? `M${x0+5},${top} Q${x0},${top+2} ${x0},${top+10} L${x0+1},${bottom-5} Q${x0+2},${bottom} ${x0+8},${bottom} L${cx-2},${bottom-1} L${cx+2},${bottom-1} L${x0+cw-8},${bottom} Q${x0+cw-2},${bottom} ${x0+cw-1},${bottom-5} L${x0+cw},${top+10} Q${x0+cw},${top+2} ${x0+cw-5},${top} Q${cx},${top-2} ${x0+5},${top} Z`
+      : isPremolar
+      ? `M${x0+5},${top} Q${x0},${top+2} ${x0},${top+10} L${x0+2},${bottom-4} Q${x0+4},${bottom} ${x0+8},${bottom} L${x0+cw-8},${bottom} Q${x0+cw-4},${bottom} ${x0+cw-2},${bottom-4} L${x0+cw},${top+10} Q${x0+cw},${top+2} ${x0+cw-5},${top} Q${cx},${top-2} ${x0+5},${top} Z`
+      : isCanine
+      ? `M${cx},${top-1} Q${x0+3},${top+4} ${x0},${top+12} L${x0+3},${bottom-4} Q${x0+5},${bottom} ${x0+9},${bottom} L${x0+cw-9},${bottom} Q${x0+cw-5},${bottom} ${x0+cw-3},${bottom-4} L${x0+cw},${top+12} Q${x0+cw-3},${top+4} ${cx},${top-1} Z`
+      : `M${x0+4},${top} Q${x0},${top+2} ${x0},${top+9} L${x0+2},${bottom-4} Q${x0+4},${bottom} ${x0+8},${bottom} L${x0+cw-8},${bottom} Q${x0+cw-4},${bottom} ${x0+cw-2},${bottom-4} L${x0+cw},${top+9} Q${x0+cw},${top+2} ${x0+cw-4},${top} Q${cx},${top-1} ${x0+4},${top} Z`;
+    if (isMolar) {
+      rootPath = `<path d="M${x0+7},${bottom} C${x0+5},${bottom+6} ${x0+2},${bottom+12} ${x0+4},${bottom+18} L${x0+7},${bottom+18} C${x0+8},${bottom+12} ${x0+10},${bottom+7} ${cx-1},${bottom} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>
+      <path d="M${cx-3},${bottom-1} C${cx-2},${bottom+8} ${cx-1},${bottom+14} ${cx},${bottom+20} C${cx+1},${bottom+14} ${cx+2},${bottom+8} ${cx+3},${bottom-1} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>
+      <path d="M${cx+1},${bottom} C${x0+cw-10},${bottom+7} ${x0+cw-8},${bottom+12} ${x0+cw-7},${bottom+18} L${x0+cw-4},${bottom+18} C${x0+cw-2},${bottom+12} ${x0+cw-5},${bottom+6} ${x0+cw-7},${bottom} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>`;
+      detail = `<path d="M${cx},${top+6} L${cx},${bottom-6}" stroke="${m.stroke}" stroke-width="0.8" opacity=".35"/><path d="M${x0+7},${top+13} Q${cx},${top+16} ${x0+cw-7},${top+13}" stroke="${m.stroke}" stroke-width="0.8" fill="none" opacity=".35"/>`;
+    } else if (isPremolar) {
+      rootPath = `<path d="M${x0+7},${bottom} C${x0+6},${bottom+8} ${x0+5},${bottom+14} ${cx-1},${bottom+20} C${cx},${bottom+15} ${cx},${bottom+8} ${cx},${bottom} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>
+      <path d="M${cx},${bottom} C${cx},${bottom+8} ${cx},${bottom+15} ${cx+1},${bottom+20} C${x0+cw-5},${bottom+14} ${x0+cw-6},${bottom+8} ${x0+cw-7},${bottom} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>`;
+      detail = `<path d="M${cx},${top+7} L${cx},${bottom-5}" stroke="${m.stroke}" stroke-width="0.8" opacity=".35"/>`;
+    } else {
+      rootPath = `<path d="M${x0+7},${bottom} C${x0+6},${bottom+8} ${x0+8},${bottom+16} ${cx},${bottom+22} C${x0+cw-8},${bottom+16} ${x0+cw-6},${bottom+8} ${x0+cw-7},${bottom} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>`;
+      detail = `<path d="M${cx},${top+7} L${cx},${bottom-5}" stroke="${m.stroke}" stroke-width="0.7" opacity=".28"/>`;
+    }
   } else {
-    const ry = 40-ch-8;
-    if (isMolar) roots = `<path d="M${x0+6},${ry} L${x0+2},${ry-13} L${x0+10},${ry} M${x0+cw-6},${ry} L${x0+cw-2},${ry-13} L${x0+cw-10},${ry}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
-    else if (isPremolar) roots = `<path d="M${x0+6},${ry} L${x0+cw/2-1},${ry-15} L${x0+cw/2+1},${ry-15} L${x0+cw-6},${ry}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
-    else roots = `<path d="M${x0+6},${ry} Q${x0+cw/2},${ry-2} ${x0+cw-6},${ry} L${x0+cw/2+1},${ry-15} L${x0+cw/2-1},${ry-15} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+    const top = 14;
+    const bottom = top + ch;
+    crownPath = isMolar
+      ? `M${x0+6},${top} Q${x0+2},${top} ${x0+1},${top+5} L${x0},${bottom-10} Q${x0},${bottom-2} ${x0+5},${bottom} Q${cx},${bottom+2} ${x0+cw-5},${bottom} Q${x0+cw},${bottom-2} ${x0+cw},${bottom-10} L${x0+cw-1},${top+5} Q${x0+cw-2},${top} ${x0+cw-6},${top} L${cx+2},${top+1} L${cx-2},${top+1} Z`
+      : isPremolar
+      ? `M${x0+7},${top} Q${x0+3},${top} ${x0+2},${top+5} L${x0},${bottom-10} Q${x0},${bottom-2} ${x0+5},${bottom} Q${cx},${bottom+2} ${x0+cw-5},${bottom} Q${x0+cw},${bottom-2} ${x0+cw},${bottom-10} L${x0+cw-2},${top+5} Q${x0+cw-3},${top} ${x0+cw-7},${top} Q${cx},${top+1} ${x0+7},${top} Z`
+      : isCanine
+      ? `M${x0+8},${top} Q${x0+4},${top} ${x0+2},${top+5} L${x0},${bottom-12} Q${x0+3},${bottom-4} ${cx},${bottom+1} Q${x0+cw-3},${bottom-4} ${x0+cw},${bottom-12} L${x0+cw-2},${top+5} Q${x0+cw-4},${top} ${x0+cw-8},${top} Q${cx},${top+1} ${x0+8},${top} Z`
+      : `M${x0+6},${top} Q${x0+2},${top} ${x0+1},${top+5} L${x0},${bottom-9} Q${x0},${bottom-2} ${x0+5},${bottom} Q${cx},${bottom+1} ${x0+cw-5},${bottom} Q${x0+cw},${bottom-2} ${x0+cw},${bottom-9} L${x0+cw-1},${top+5} Q${x0+cw-2},${top} ${x0+cw-6},${top} Q${cx},${top+1} ${x0+6},${top} Z`;
+    if (isMolar) {
+      rootPath = `<path d="M${x0+7},${top} C${x0+5},${top-6} ${x0+2},${top-12} ${x0+4},${top-18} L${x0+8},${top-18} C${x0+9},${top-12} ${x0+11},${top-6} ${cx-1},${top} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>
+      <path d="M${cx+1},${top} C${x0+cw-11},${top-6} ${x0+cw-9},${top-12} ${x0+cw-8},${top-18} L${x0+cw-4},${top-18} C${x0+cw-2},${top-12} ${x0+cw-5},${top-6} ${x0+cw-7},${top} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>`;
+      detail = `<path d="M${cx},${top+7} L${cx},${bottom-6}" stroke="${m.stroke}" stroke-width="0.8" opacity=".35"/><path d="M${x0+7},${bottom-11} Q${cx},${bottom-14} ${x0+cw-7},${bottom-11}" stroke="${m.stroke}" stroke-width="0.8" fill="none" opacity=".35"/>`;
+    } else if (isPremolar) {
+      rootPath = `<path d="M${x0+7},${top} C${x0+6},${top-8} ${x0+8},${top-15} ${cx},${top-20} C${x0+cw-8},${top-15} ${x0+cw-6},${top-8} ${x0+cw-7},${top} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>`;
+      detail = `<path d="M${cx},${top+6} L${cx},${bottom-5}" stroke="${m.stroke}" stroke-width="0.8" opacity=".35"/>`;
+    } else {
+      rootPath = `<path d="M${x0+7},${top} C${x0+6},${top-8} ${x0+8},${top-16} ${cx},${top-22} C${x0+cw-8},${top-16} ${x0+cw-6},${top-8} ${x0+cw-7},${top} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.1"/>`;
+      detail = `<path d="M${cx},${top+6} L${cx},${bottom-5}" stroke="${m.stroke}" stroke-width="0.7" opacity=".28"/>`;
+    }
   }
-  const sel = selected ? 'filter:drop-shadow(0 0 3px rgba(26,166,166,.7));' : '';
-  return `<svg width="40" height="52" viewBox="0 0 40 52" style="display:block;${sel}" aria-hidden="true">
-    ${roots}
-    <path d="${crownPath}" fill="${m.fill}" stroke="${m.stroke}" stroke-width="1.4"/>
-    ${isMolar ? `<path d="M${20},${isUpper?14:18} L${20},${isUpper?24:26} M${14},${isUpper?19:22} L${26},${isUpper?19:22}" stroke="${m.stroke}" stroke-width="0.8" opacity=".55"/>` : ''}
+
+  return `<svg width="44" height="60" viewBox="0 0 44 60" style="display:block;${sel}" aria-hidden="true">
+    ${rootPath}
+    <path d="${crownPath}" fill="${m.fill}" stroke="${m.stroke}" stroke-width="1.2"/>
+    ${detail}
   </svg>`;
 }
 
