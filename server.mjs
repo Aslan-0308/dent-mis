@@ -194,6 +194,7 @@ async function initDb() {
       original TEXT NOT NULL,
       mime TEXT NOT NULL DEFAULT '',
       size INTEGER NOT NULL DEFAULT 0,
+      tooth TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS payments (
@@ -275,6 +276,7 @@ async function migrateDb() {
       UNIQUE(patient_id, tooth)
     )`);
     await execSql(`ALTER TABLE tooth_notes ADD COLUMN IF NOT EXISTS color TEXT NOT NULL DEFAULT ''`);
+    await execSql(`ALTER TABLE files ADD COLUMN IF NOT EXISTS tooth TEXT NOT NULL DEFAULT ''`);
     return;
   }
   const cols = db.prepare("PRAGMA table_info(tasks)").all().map(c => c.name);
@@ -291,6 +293,8 @@ async function migrateDb() {
   )`);
   const tcols = db.prepare("PRAGMA table_info(tooth_notes)").all().map(c => c.name);
   if (!tcols.includes('color')) db.prepare("ALTER TABLE tooth_notes ADD COLUMN color TEXT NOT NULL DEFAULT ''").run();
+  const fcols = db.prepare("PRAGMA table_info(files)").all().map(c => c.name);
+  if (!fcols.includes('tooth')) db.prepare("ALTER TABLE files ADD COLUMN tooth TEXT NOT NULL DEFAULT ''").run();
 }
 
 async function ensureRecallTasks() {
@@ -854,8 +858,13 @@ async function handleApi(req, res, url) {
   // FILES (photo protocol / docs)
   if (p === '/api/files' && method === 'GET') {
     const patientId = String(url.searchParams.get('patient_id')||'');
+    const tooth = String(url.searchParams.get('tooth')||'').trim();
     if (!patientId) return bad(res, 'patient_id обязателен');
-    return json(res, 200, { items: await q('SELECT * FROM files WHERE patient_id=? ORDER BY created_at DESC', patientId) });
+    let sql = 'SELECT * FROM files WHERE patient_id=?';
+    const params = [patientId];
+    if (tooth) { sql += ' AND tooth=?'; params.push(tooth); }
+    sql += ' ORDER BY created_at DESC';
+    return json(res, 200, { items: await q(sql, ...params) });
   }
   if (p === '/api/files/upload' && method === 'POST') {
     const body = await readBody(req, 15 * 1024 * 1024);
@@ -863,12 +872,14 @@ async function handleApi(req, res, url) {
     if (!file || !file.content || !file.content.length) return bad(res, 'Файл не получен');
     const patientId = String(fields.patient_id||'');
     if (!patientId) return bad(res, 'patient_id обязателен');
+    const tooth = String(fields.tooth||'').trim();
+    if (tooth && !/^[1-4][1-8]$/.test(tooth)) return bad(res, 'Некорректный номер зуба');
     const id = uid();
     const ext = path.extname(file.filename || '').slice(0, 20) || '.bin';
     const filename = id + ext.toLowerCase();
     fs.writeFileSync(path.join(UPLOAD_DIR, filename), file.content);
-    await run('INSERT INTO files (id,patient_id,visit_id,filename,original,mime,size,created_at) VALUES (?,?,?,?,?,?,?,?)',
-      id, patientId, fields.visit_id||null, filename, safeName(file.filename||'file'), file.mime||'application/octet-stream', file.content.length, nowIso());
+    await run('INSERT INTO files (id,patient_id,visit_id,filename,original,mime,size,tooth,created_at) VALUES (?,?,?,?,?,?,?,?,?)',
+      id, patientId, fields.visit_id||null, filename, safeName(file.filename||'file'), file.mime||'application/octet-stream', file.content.length, tooth, nowIso());
     return json(res, 200, { id, filename });
   }
   const fileMatch = p.match(/^\/api\/files\/([^/]+)$/);

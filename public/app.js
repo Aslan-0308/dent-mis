@@ -562,32 +562,70 @@ function renderPatientPlans(p, plans){
     }).join('') : '<div class="empty">Планов лечения нет</div>'}`;
 }
 
-function renderPatientFiles(p, files){
+function renderFileToothChart(selectedTooth, files){
+  const counts = {};
+  for(const f of files){ const t = f.tooth||''; if(t) counts[t] = (counts[t]||0)+1; }
+  const renderRow = (teeth) => teeth.map(num => {
+    const sel = selectedTooth === num;
+    const cnt = counts[num]||0;
+    return `<button class="tooth-btn ${sel?'selected':''}" style="min-width:42px;width:42px;padding:3px 1px" onclick="selectFileTooth('${num}')" title="Зуб ${num}${cnt?` (${cnt} фото)`:''}">
+      ${toothSvg(num, '', sel)}
+      <span class="tnum" style="${cnt?'color:#1a5a5a;font-weight:800':''}">${num}</span>
+      ${cnt ? `<span class="tcolor-dot" style="background:#1aa6a6"></span>` : ''}
+    </button>`;
+  }).join('');
   return `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap">
-      <div class="muted small">Фотопротокол и документы</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div class="tooth-chart" style="margin-bottom:8px">
+      <div class="tooth-jaw-label">Верхняя челюсть</div>
+      <div class="tooth-row upper">${renderRow(TOOTH_ROWS.upper[0])}<div class="tooth-gap"></div>${renderRow(TOOTH_ROWS.upper[1])}</div>
+      <div class="tooth-midline"><span>правая</span><span class="midline"></span><span>левая</span></div>
+      <div class="tooth-row lower">${renderRow(TOOTH_ROWS.lower[0])}<div class="tooth-gap"></div>${renderRow(TOOTH_ROWS.lower[1])}</div>
+      <div class="tooth-jaw-label">Нижняя челюсть</div>
+    </div>`;
+}
+
+function renderPatientFiles(p, files){
+  const selectedTooth = state.selectedFileTooth || '';
+  const shown = selectedTooth ? files.filter(f => (f.tooth||'') === selectedTooth) : files;
+  const toothLabel = selectedTooth ? `Зуб ${selectedTooth}` : 'Все зубы';
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:700">Фотопротокол / снимки по зубам</div>
+        <div class="muted small">Выберите зуб на схеме, затем добавьте фото или файл для этого зуба.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        ${selectedTooth ? `<button class="btn ghost small" onclick="selectFileTooth('')">Показать все</button>` : ''}
         <input type="file" id="fileUploadInput" style="display:none" accept="image/*,.pdf" onchange="uploadPatientFile('${p.id}', this)" />
         <input type="file" id="fileCameraInput" style="display:none" accept="image/*" capture="environment" onchange="uploadPatientFile('${p.id}', this)" />
-        <button class="btn ghost small" onclick="document.getElementById('fileCameraInput').click()">📷 Снять фото</button>
-        <button class="btn small" onclick="document.getElementById('fileUploadInput').click()">+ Файл</button>
+        <button class="btn ghost small" onclick="document.getElementById('fileCameraInput').click()">📷 Снять фото${selectedTooth?` (${selectedTooth})`:''}</button>
+        <button class="btn small" onclick="document.getElementById('fileUploadInput').click()">+ Файл${selectedTooth?` (${selectedTooth})`:''}</button>
       </div>
     </div>
-    ${files.length ? `<div class="file-grid">${files.map(f=>{
+
+    ${renderFileToothChart(selectedTooth, files)}
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 12px;flex-wrap:wrap">
+      <div class="muted small">Показано: <b style="color:#334">${esc(toothLabel)}</b> · файлов: ${shown.length}${selectedTooth?` (всего по пациенту: ${files.length})`:''}</div>
+      ${selectedTooth ? `<span class="badge b-plan">Зуб ${esc(selectedTooth)}</span>` : `<span class="badge b-done">Все зубы</span>`}
+    </div>
+
+    ${shown.length ? `<div class="file-grid">${shown.map(f=>{
       const isImg = (f.mime||'').startsWith('image/');
       const url = `/uploads/${encodeURIComponent(f.filename)}`;
+      const tooth = f.tooth||'';
       return `<div class="file-card">
         <div class="file-thumb">${isImg?`<img src="${url}" alt="${esc(f.original)}" loading="lazy">`:`<div style="text-align:center;color:var(--muted)"><div style="font-size:28px">📄</div><div class="small">${esc((f.original.split('.').pop()||'').toUpperCase())}</div></div>`}</div>
         <div class="file-body">
           <div class="file-name" title="${esc(f.original)}">${esc(f.original)}</div>
-          <div class="file-meta">${fmtDate((f.created_at||'').slice(0,10))}</div>
+          <div class="file-meta">${fmtDate((f.created_at||'').slice(0,10))}${tooth?` · <span class="link" onclick="selectFileTooth('${esc(tooth)}')">Зуб ${esc(tooth)}</span>`:' · Без зуба'}</div>
           <div class="file-actions">
             <a class="link small" href="${url}" target="_blank">Открыть</a>
             <span class="link small" style="color:#c44" onclick="deleteFile('${f.id}','${p.id}')">Удалить</span>
           </div>
         </div>
       </div>`;
-    }).join('')}</div>` : '<div class="empty">Файлов пока нет</div>'}`;
+    }).join('')}</div>` : `<div class="empty">${selectedTooth ? `Для зуба ${esc(selectedTooth)} файлов пока нет. Нажмите «Снять фото» или «+ Файл».` : 'Файлов пока нет'}</div>`}`;
 }
 
 function renderPatientPayments(p, pays){
@@ -603,7 +641,7 @@ function renderPatientPayments(p, pays){
       </tr>`).join('')}
     </tbody></table>` : '<div class="empty">Оплат пока нет</div>'}`;
 }
-function openPatient(id){ state.selectedPatientId=id; state.patientTab='card'; state.selectedTooth=null; setPage('patients'); }
+function openPatient(id){ state.selectedPatientId=id; state.patientTab='card'; state.selectedTooth=null; state.selectedFileTooth=''; setPage('patients'); }
 
 async function savePatientNote(id){
   const note = val('pNoteCard');
@@ -811,11 +849,17 @@ async function deletePlan(id, patientId){
   catch(e){ toast(e.message,true); }
 }
 /* ---------- Files ---------- */
+function selectFileTooth(tooth){
+  const t = tooth || '';
+  state.selectedFileTooth = (state.selectedFileTooth === t) ? '' : t;
+  render();
+}
 async function uploadPatientFile(patientId, input){
   const file = input.files && input.files[0];
   if(!file) return;
   const fd = new FormData();
   fd.append('patient_id', patientId);
+  if (state.selectedFileTooth) fd.append('tooth', state.selectedFileTooth);
   fd.append('file', file);
   try{
     await apiForm('/api/files/upload', fd);
