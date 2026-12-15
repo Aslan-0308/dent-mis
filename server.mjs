@@ -570,24 +570,19 @@ async function handleApi(req, res, url) {
   if (p === '/api/admin/cleanup-seeded' && method === 'POST') {
     if (role !== 'owner') return forbidden(res);
     const deleted = { doctors: [], patients: [] };
-    const doctorLogins = ['doctor1','doctor2'];
-    for (const login of doctorLogins) {
+    for (const login of ['doctor1','doctor2']) {
       const d = await get("SELECT id,name,login FROM users WHERE login=? AND role='doctor'", login);
       if (d) {
-        await tx(async () => {
-          await run('DELETE FROM material_moves WHERE created_by=?', d.id).catch(()=>{});
-          await run('DELETE FROM appointments WHERE doctor_id=?', d.id);
-          await run('DELETE FROM visits WHERE doctor_id=?', d.id);
-          await run('DELETE FROM treatment_plans WHERE doctor_id=?', d.id);
-          await run('DELETE FROM lab_orders WHERE doctor_id=?', d.id);
-          await run('DELETE FROM payrolls WHERE doctor_id=?', d.id);
-          await run('UPDATE tasks SET assignee_id=NULL WHERE assignee_id=?', d.id);
-          await run('DELETE FROM users WHERE id=?', d.id);
-        });
+        await run('DELETE FROM appointments WHERE doctor_id=?', d.id);
+        await run('DELETE FROM visits WHERE doctor_id=?', d.id);
+        await run('DELETE FROM treatment_plans WHERE doctor_id=?', d.id);
+        await run('DELETE FROM lab_orders WHERE doctor_id=?', d.id);
+        await run('DELETE FROM payrolls WHERE doctor_id=?', d.id);
+        await run('UPDATE tasks SET assignee_id=NULL WHERE assignee_id=?', d.id);
+        await run('DELETE FROM users WHERE id=?', d.id);
         deleted.doctors.push({id:d.id,name:d.name,login:d.login});
       }
     }
-    // seeded demo patients (by known seeded names/phones)
     const pats = await q("SELECT id,last,first,phone FROM patients WHERE (last='Волкова' AND first='Елена') OR (last='Алексеева' AND first='Мария') OR (last='Борисов' AND first='Игорь') OR (last='Громов' AND first='Павел')");
     for (const pat of pats) {
       await run('DELETE FROM patients WHERE id=?', pat.id);

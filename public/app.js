@@ -226,7 +226,7 @@ async function renderDashboard(c){
 }
 /* ---------- Schedule ---------- */
 const TIME_SLOTS = [];
-for(let h=9; h<=19; h++){ for(const m of ['00','30']){ if(h===19 && m==='30') continue; TIME_SLOTS.push(String(h).padStart(2,'0')+':'+m); } }
+for(let h=9; h<=21; h++){ for(const m of ['00','30']){ if(h===21 && m==='30') continue; TIME_SLOTS.push(String(h).padStart(2,'0')+':'+m); } }
 
 async function renderSchedule(c){
   setHeader('Расписание','Запись пациентов и управление приемами');
@@ -239,19 +239,39 @@ async function renderSchedule(c){
   let grid = `<div class="sched-grid" style="grid-template-columns:80px repeat(${cols.length}, minmax(220px,1fr))">`;
   grid += `<div class="sg-head">Время</div>`;
   cols.forEach(d=> grid += `<div class="sg-head">${esc(d.name)}<div style="font-size:11px;color:var(--muted);font-weight:500;margin-top:3px">${esc(roleLabel(d.role)||'Врач')}</div></div>`);
+  function slotIndex(t){ return TIME_SLOTS.indexOf(String(t||'').slice(0,5)); }
+  function apptCovers(doctorId, slotIdx){
+    return appts.find(x=>{
+      if(x.doctor_id!==doctorId) return false;
+      const start = slotIndex(x.time);
+      if(start < 0) return false;
+      const dur = Math.max(30, Number(x.duration||30));
+      const span = Math.max(1, Math.ceil(dur/30));
+      return slotIdx > start && slotIdx < start + span;
+    });
+  }
   TIME_SLOTS.forEach((time, idx)=>{
     const last = idx===TIME_SLOTS.length-1;
     grid += `<div class="sg-time" style="${last?'border-bottom:0':''}">${time}</div>`;
     cols.forEach((doc, di)=>{
       const a = appts.find(x=>x.doctor_id===doc.id && String(x.time).slice(0,5)===time);
+      const covered = !a ? apptCovers(doc.id, idx) : null;
       const style = `${last?'border-bottom:0;':''}${di===cols.length-1?'border-right:0;':''}`;
       if(a){
-        grid += `<div class="sg-cell" style="${style}">
-          <div class="appt st-${esc(a.status)}" onclick="openApptModal({id:'${a.id}'})">
-            <div class="t">${esc(String(a.time).slice(0,5))} · ${esc(a.patient_name)}</div>
+        const dur = Math.max(30, Number(a.duration||30));
+        const span = Math.max(1, Math.ceil(dur/30));
+        const endMinutes = (parseInt(String(a.time).slice(0,2),10)*60 + parseInt(String(a.time).slice(3,5),10)) + dur;
+        const endH = String(Math.floor(endMinutes/60)).padStart(2,'0');
+        const endM = String(endMinutes%60).padStart(2,'0');
+        const h = span * 56 - 6;
+        grid += `<div class="sg-cell" style="${style}position:relative;min-height:56px;">
+          <div class="appt st-${esc(a.status)}" style="position:absolute;left:6px;right:6px;top:3px;height:${h}px;z-index:2;overflow:hidden;" onclick="openApptModal({id:'${a.id}'})">
+            <div class="t">${esc(String(a.time).slice(0,5))}–${endH}:${endM} · ${esc(a.patient_name)}</div>
             <div class="n">${esc(a.service||'')}</div>
-            <div class="s">${badge(a.status)}</div>
+            <div class="s" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${badge(a.status)} <span class="muted small">${dur} мин</span></div>
           </div></div>`;
+      } else if (covered) {
+        grid += `<div class="sg-cell" style="${style}background:#f8fafb;"></div>`;
       } else {
         grid += `<div class="sg-cell" style="${style}"><div class="slot-empty" onclick="openApptModal({date:'${date}',time:'${time}',doctor_id:'${doc.id}'})">+ Записать</div></div>`;
       }
