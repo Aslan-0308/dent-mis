@@ -614,13 +614,16 @@ function renderPatientFiles(p, files){
       const isImg = (f.mime||'').startsWith('image/');
       const url = `/uploads/${encodeURIComponent(f.filename)}`;
       const tooth = f.tooth||'';
+      const caption = f.caption||'';
       return `<div class="file-card">
-        <div class="file-thumb">${isImg?`<img src="${url}" alt="${esc(f.original)}" loading="lazy">`:`<div style="text-align:center;color:var(--muted)"><div style="font-size:28px">📄</div><div class="small">${esc((f.original.split('.').pop()||'').toUpperCase())}</div></div>`}</div>
+        <div class="file-thumb">${isImg?`<img src="${url}" alt="${esc(caption||f.original)}" loading="lazy">`:`<div style="text-align:center;color:var(--muted)"><div style="font-size:28px">📄</div><div class="small">${esc((f.original.split('.').pop()||'').toUpperCase())}</div></div>`}</div>
         <div class="file-body">
-          <div class="file-name" title="${esc(f.original)}">${esc(f.original)}</div>
+          <div class="file-name" title="${esc(f.original)}">${esc(caption || f.original)}</div>
+          ${caption ? `<div class="small muted" style="margin-top:4px;white-space:pre-wrap">${esc(caption)}</div>` : `<div class="small muted" style="margin-top:4px">Без подписи</div>`}
           <div class="file-meta">${fmtDate((f.created_at||'').slice(0,10))}${tooth?` · <span class="link" onclick="selectFileTooth('${esc(tooth)}')">Зуб ${esc(tooth)}</span>`:' · Без зуба'}</div>
           <div class="file-actions">
             <a class="link small" href="${url}" target="_blank">Открыть</a>
+            <span class="link small" data-cap="${esc(caption||'')}" onclick="editFileCaption('${f.id}', this.getAttribute('data-cap')||'')">Подпись</span>
             <span class="link small" style="color:#c44" onclick="deleteFile('${f.id}','${p.id}')">Удалить</span>
           </div>
         </div>
@@ -867,6 +870,15 @@ async function uploadPatientFile(patientId, input){
     render();
   }catch(e){ toast(e.message,true); }
   input.value='';
+}
+async function editFileCaption(id, current=''){
+  const caption = prompt('Подпись к фото:', current || '');
+  if (caption === null) return;
+  try{
+    await api(`/api/files/${id}`, {method:'PUT', body: JSON.stringify({caption: caption.trim()})});
+    toast('Подпись сохранена');
+    render();
+  }catch(e){ toast(e.message,true); }
 }
 async function deleteFile(id, patientId){
   if(!confirm('Удалить файл?')) return;
