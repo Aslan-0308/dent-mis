@@ -269,10 +269,12 @@ async function migrateDb() {
       patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
       tooth TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL,
       updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
       UNIQUE(patient_id, tooth)
     )`);
+    await execSql(`ALTER TABLE tooth_notes ADD COLUMN IF NOT EXISTS color TEXT NOT NULL DEFAULT ''`);
     return;
   }
   const cols = db.prepare("PRAGMA table_info(tasks)").all().map(c => c.name);
@@ -282,10 +284,13 @@ async function migrateDb() {
     patient_id TEXT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
     tooth TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL,
     updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
     UNIQUE(patient_id, tooth)
   )`);
+  const tcols = db.prepare("PRAGMA table_info(tooth_notes)").all().map(c => c.name);
+  if (!tcols.includes('color')) db.prepare("ALTER TABLE tooth_notes ADD COLUMN color TEXT NOT NULL DEFAULT ''").run();
 }
 
 async function ensureRecallTasks() {
@@ -653,15 +658,16 @@ async function handleApi(req, res, url) {
     if (!/^[1-4][1-8]$/.test(tooth)) return bad(res, 'Некорректный номер зуба');
     const b = await readJson(req);
     const note = String(b.note || '').trim();
+    const color = String(b.color || '').trim().slice(0, 20);
     const existing = await get('SELECT id FROM tooth_notes WHERE patient_id=? AND tooth=?', patientId, tooth);
-    if (!note) {
+    if (!note && !color) {
       if (existing) await run('DELETE FROM tooth_notes WHERE id=?', existing.id);
       return json(res, 200, { ok:true, deleted:true });
     }
     if (existing) {
-      await run('UPDATE tooth_notes SET note=?, updated_at=?, updated_by=? WHERE id=?', note, nowIso(), user.id, existing.id);
+      await run('UPDATE tooth_notes SET note=?, color=?, updated_at=?, updated_by=? WHERE id=?', note, color, nowIso(), user.id, existing.id);
     } else {
-      await run('INSERT INTO tooth_notes (id,patient_id,tooth,note,updated_at,updated_by) VALUES (?,?,?,?,?,?)', uid(), patientId, tooth, note, nowIso(), user.id);
+      await run('INSERT INTO tooth_notes (id,patient_id,tooth,note,color,updated_at,updated_by) VALUES (?,?,?,?,?,?,?)', uid(), patientId, tooth, note, color, nowIso(), user.id);
     }
     return json(res, 200, { ok:true });
   }
@@ -768,7 +774,7 @@ async function handleApi(req, res, url) {
       }
       if (b.appt_id) await run("UPDATE appointments SET status='done', amount=? WHERE id=?", total, b.appt_id);
     });
-    try { ensureRecallTasks(); } catch {}
+    try { await ensureRecallTasks(); } catch {}
     return json(res, 200, { id, total });
   }
   const visitMatch = p.match(/^\/api\/visits\/([^/]+)$/);
@@ -793,12 +799,12 @@ async function handleApi(req, res, url) {
       }
       if (cur.appt_id) await run('UPDATE appointments SET amount=? WHERE id=?', total, cur.appt_id);
     });
-    try { ensureRecallTasks(); } catch {}
+    try { await ensureRecallTasks(); } catch {}
     return json(res, 200, { ok:true });
   }
   if (visitMatch && method === 'DELETE') {
     await run('DELETE FROM visits WHERE id=?', visitMatch[1]);
-    try { ensureRecallTasks(); } catch {}
+    try { await ensureRecallTasks(); } catch {}
     return json(res, 200, { ok:true });
   }
 
@@ -1000,12 +1006,11 @@ async function handleApi(req, res, url) {
 
   // RECALLS (patients with last visit >= 6 months ago)
   if (p === '/api/recalls' && method === 'GET') {
-    try { ensureRecallTasks(); } catch {}
+    try { await ensureRecallTasks(); } catch {}
     const cutoff = monthsAgoIso(6);
-    const items = await q(`
+    const rows = await q(`
       SELECT p.id, TRIM(p.last||' '||p.first||' '||COALESCE(p.middle,'')) as name, p.phone,
-             MAX(v.date) as last_visit,
-             CAST(julianday('now') - julianday(MAX(v.date)) AS INT) as days_since
+             MAX(v.date) as last_visit
       FROM patients p
       JOIN visits v ON v.patient_id=p.id
       GROUP BY p.id
@@ -1013,12 +1018,18 @@ async function handleApi(req, res, url) {
       ORDER BY MAX(v.date) ASC
       LIMIT 200
     `, cutoff);
+    const today = new Date();
+    const items = rows.map(r => {
+      const d = new Date(String(r.last_visit).slice(0,10) + 'T00:00:00Z');
+      const days_since = isNaN(d) ? null : Math.floor((today - d) / 86400000);
+      return { ...r, days_since };
+    });
     return json(res, 200, { cutoff, months: 6, items });
   }
 
   // TASKS (CRM)
   if (p === '/api/tasks' && method === 'GET') {
-    try { ensureRecallTasks(); } catch (e) { console.error('recall check:', e.message); }
+    try { await ensureRecallTasks(); } catch (e) { console.error('recall check:', e.message); }
     const status = String(url.searchParams.get('status')||'');
     let sql = `SELECT t.*, p.last||' '||p.first as patient_name, u.name as assignee_name
                FROM tasks t LEFT JOIN patients p ON p.id=t.patient_id LEFT JOIN users u ON u.id=t.assignee_id WHERE 1=1`;

@@ -1429,10 +1429,47 @@ const TOOTH_ROWS = {
   lower: [['48','47','46','45','44','43','42','41'], ['31','32','33','34','35','36','37','38']]
 };
 
-function toothIcon(num){
-  // simple tooth glyph
-  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M7 3c-2 0-3.5 1.8-3.5 4.5 0 2 .5 3.2 1 4.8.5 1.7.8 3.8.8 6.2 0 1 .4 1.5 1 1.5.7 0 1.1-.6 1.6-1.8.5-1.3 1-2.7 2.1-2.7s1.6 1.4 2.1 2.7c.5 1.2.9 1.8 1.6 1.8.6 0 1-.5 1-1.5 0-2.4.3-4.5.8-6.2.5-1.6 1-2.8 1-4.8C20.5 4.8 19 3 17 3c-1.2 0-2.2.5-3 1.2-.8.7-1.3 1-2 1s-1.2-.3-2-1C9.2 3.5 8.2 3 7 3z"/>
+const TOOTH_COLORS = [
+  {id:'', name:'Обычный', fill:'#fffdf8', stroke:'#c9b89f', root:'#e8dccd'},
+  {id:'red', name:'Удалён / отсутствует', fill:'#f7b2b2', stroke:'#d46a6a', root:'#efcaca'},
+  {id:'blue', name:'Пломба / лечен', fill:'#b9d9f7', stroke:'#6aa7d8', root:'#d6e7f5'},
+  {id:'green', name:'Здоровый', fill:'#bde3bf', stroke:'#6ab06f', root:'#d9ebda'},
+  {id:'yellow', name:'Кариес / проблема', fill:'#ffe59a', stroke:'#e0b84f', root:'#f5eac7'},
+  {id:'gray', name:'Коронка / протез', fill:'#d5dbe2', stroke:'#95a3b0', root:'#e3e7eb'},
+  {id:'purple', name:'Имплант', fill:'#ddb8e6', stroke:'#b07ac0', root:'#ead8ee'},
+];
+function toothColorMeta(id){ return TOOTH_COLORS.find(c=>c.id===id) || TOOTH_COLORS[0]; }
+
+function toothSvg(num, colorId, selected){
+  const m = toothColorMeta(colorId);
+  const isUpper = ['1','2'].includes(String(num)[0]);
+  const isMolar = ['6','7','8'].includes(String(num)[1]);
+  const isPremolar = ['4','5'].includes(String(num)[1]);
+  // crown width/shape
+  const cw = isMolar ? 30 : isPremolar ? 26 : 22;
+  const ch = isMolar ? 24 : isPremolar ? 26 : 28;
+  const x0 = (40-cw)/2;
+  const crownPath = isUpper
+    ? `M${x0+4},8 Q${x0},8 ${x0},14 L${x0},${8+ch-4} Q${x0},${8+ch} ${x0+6},${8+ch} L${x0+cw-6},${8+ch} Q${x0+cw},${8+ch} ${x0+cw},${8+ch-4} L${x0+cw},14 Q${x0+cw},8 ${x0+cw-4},8 Z`
+    : `M${x0+4},${40-ch-8} Q${x0},${40-ch-8} ${x0},${40-ch-2} L${x0},26 Q${x0},32 ${x0+6},32 L${x0+cw-6},32 Q${x0+cw},32 ${x0+cw},26 L${x0+cw},${40-ch-2} Q${x0+cw},${40-ch-8} ${x0+cw-4},${40-ch-8} Z`;
+  // roots
+  let roots = '';
+  if (isUpper) {
+    const ry = 8+ch;
+    if (isMolar) roots = `<path d="M${x0+6},${ry} L${x0+3},${ry+14} L${x0+8},${ry+2} M${x0+cw/2},${ry} L${x0+cw/2},${ry+16} L${x0+cw/2},${ry} M${x0+cw-6},${ry} L${x0+cw-3},${ry+14} L${x0+cw-8},${ry+2}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+    else if (isPremolar) roots = `<path d="M${x0+7},${ry} L${x0+6},${ry+15} L${x0+cw/2},${ry+2} L${x0+cw-6},${ry+15} L${x0+cw-7},${ry}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+    else roots = `<path d="M${x0+6},${ry} Q${x0+cw/2},${ry+2} ${x0+cw-6},${ry} L${x0+cw/2+1},${ry+16} L${x0+cw/2-1},${ry+16} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+  } else {
+    const ry = 40-ch-8;
+    if (isMolar) roots = `<path d="M${x0+6},${ry} L${x0+2},${ry-13} L${x0+10},${ry} M${x0+cw-6},${ry} L${x0+cw-2},${ry-13} L${x0+cw-10},${ry}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+    else if (isPremolar) roots = `<path d="M${x0+6},${ry} L${x0+cw/2-1},${ry-15} L${x0+cw/2+1},${ry-15} L${x0+cw-6},${ry}" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+    else roots = `<path d="M${x0+6},${ry} Q${x0+cw/2},${ry-2} ${x0+cw-6},${ry} L${x0+cw/2+1},${ry-15} L${x0+cw/2-1},${ry-15} Z" fill="${m.root}" stroke="${m.stroke}" stroke-width="1.2"/>`;
+  }
+  const sel = selected ? 'filter:drop-shadow(0 0 3px rgba(26,166,166,.7));' : '';
+  return `<svg width="40" height="52" viewBox="0 0 40 52" style="display:block;${sel}" aria-hidden="true">
+    ${roots}
+    <path d="${crownPath}" fill="${m.fill}" stroke="${m.stroke}" stroke-width="1.4"/>
+    ${isMolar ? `<path d="M${20},${isUpper?14:18} L${20},${isUpper?24:26} M${14},${isUpper?19:22} L${26},${isUpper?19:22}" stroke="${m.stroke}" stroke-width="0.8" opacity=".55"/>` : ''}
   </svg>`;
 }
 
@@ -1441,48 +1478,75 @@ function renderPatientTeeth(p, notes){
   for(const n of notes) byTooth[n.tooth] = n;
   const selected = state.selectedTooth || null;
   const selectedNote = selected ? byTooth[selected] : null;
+  const selectedColor = selectedNote?.color || '';
 
   const renderRow = (teeth, side) => teeth.map(num => {
     const n = byTooth[num];
-    const has = !!(n && n.note);
+    const has = !!(n && (n.note || n.color));
     const sel = selected === num;
-    return `<button class="tooth ${side} ${has?'has-note':''} ${sel?'selected':''}" onclick="selectTooth('${esc(p.id)}','${num}')" title="Зуб ${num}${has?': есть заметка':''}">
-      <span class="ticon">${toothIcon(num)}</span>
-      <span class="tnum">${num}</span>
+    const colorId = n?.color || '';
+    const meta = toothColorMeta(colorId);
+    return `<button class="tooth-btn ${sel?'selected':''}" onclick="selectTooth('${esc(p.id)}','${num}')" title="Зуб ${num}${n?.note?': '+n.note:''}">
+      ${toothSvg(num, colorId, sel)}
+      <span class="tnum" style="${has?'color:#1a5a5a;font-weight:800':''}">${num}</span>
+      ${colorId ? `<span class="tcolor-dot" style="background:${meta.stroke}"></span>` : ''}
     </button>`;
   }).join('');
 
-  const notesList = notes.length ? notes.map(n => `
+  const notesList = notes.length ? notes.map(n => {
+    const meta = toothColorMeta(n.color||'');
+    return `
     <div class="tooth-note-item">
       <div class="tn-head">
-        <div><b>Зуб ${esc(n.tooth)}</b> <span class="muted small">· ${fmtDate((n.updated_at||'').slice(0,10))}${n.updated_by_name?` · ${esc(n.updated_by_name)}`:''}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>Зуб ${esc(n.tooth)}</b>
+          ${n.color ? `<span class="badge" style="background:${meta.fill};color:#334;border:1px solid ${meta.stroke}">${esc(meta.name)}</span>` : ''}
+          <span class="muted small">· ${fmtDate((n.updated_at||'').slice(0,10))}${n.updated_by_name?` · ${esc(n.updated_by_name)}`:''}</span>
+        </div>
         <span class="link small" onclick="selectTooth('${esc(p.id)}','${esc(n.tooth)}')">Редактировать</span>
       </div>
-      <div class="small" style="white-space:pre-wrap">${esc(n.note)}</div>
-    </div>`).join('') : '<div class="muted small">Заметок по зубам пока нет. Нажмите на зуб, чтобы добавить заметку.</div>';
+      ${n.note ? `<div class="small" style="white-space:pre-wrap">${esc(n.note)}</div>` : `<div class="small muted">Без текстовой заметки</div>`}
+    </div>`;
+  }).join('') : '<div class="muted small">Заметок по зубам пока нет. Нажмите на зуб, чтобы добавить заметку или отметить цветом.</div>';
+
+  const colorPicker = `
+    <div class="tooth-color-picker">
+      ${TOOTH_COLORS.map(c => `
+        <button type="button" class="color-chip ${selectedColor===c.id?'active':''}" onclick="state.toothColor='${c.id}';document.querySelectorAll('.color-chip').forEach(x=>x.classList.remove('active'));this.classList.add('active');" title="${esc(c.name)}">
+          <span class="color-swatch" style="background:${c.fill};border-color:${c.stroke}"></span>
+          <span>${esc(c.name)}</span>
+        </button>`).join('')}
+    </div>`;
 
   const editor = selected ? `
     <div class="panel" style="margin-top:16px;background:#fbfefd;border:1px solid #d7ecea">
       <div class="panel-b">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-          <div style="font-weight:700">Зуб ${esc(selected)} ${selectedNote ? '<span class="muted small" style="font-weight:500">(заметка есть)</span>' : '<span class="muted small" style="font-weight:500">(новая заметка)</span>'}</div>
+          <div style="font-weight:700">Зуб ${esc(selected)} ${selectedNote ? '<span class="muted small" style="font-weight:500">(сохранено)</span>' : '<span class="muted small" style="font-weight:500">(новая отметка)</span>'}</div>
           <div class="muted small">${selectedNote ? `Обновлено: ${fmtDate((selectedNote.updated_at||'').slice(0,10))}` : ''}</div>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label>Цвет / состояние зуба</label>
+          ${colorPicker}
         </div>
         <div class="field"><label>Заметка по зубу</label><textarea id="toothNoteText" style="min-height:110px" placeholder="Например: кариес, пломба, под коронку, отсутствует...">${esc(selectedNote?.note||'')}</textarea></div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-          <button class="btn" onclick="saveToothNote('${esc(p.id)}','${esc(selected)}')">Сохранить заметку</button>
-          ${selectedNote ? `<button class="btn ghost danger" onclick="deleteToothNote('${esc(p.id)}','${esc(selected)}')">Удалить</button>` : ''}
+          <button class="btn" onclick="saveToothNote('${esc(p.id)}','${esc(selected)}')">Сохранить</button>
+          ${selectedNote ? `<button class="btn ghost danger" onclick="deleteToothNote('${esc(p.id)}','${esc(selected)}')">Удалить отметку</button>` : ''}
           <button class="btn ghost" onclick="state.selectedTooth=null;render()">Закрыть</button>
         </div>
       </div>
-    </div>` : `<div class="muted small" style="margin-top:14px">Выберите зуб на схеме, чтобы добавить или изменить заметку.</div>`;
+    </div>` : `<div class="muted small" style="margin-top:14px">Выберите зуб на схеме, чтобы отметить цвет/состояние и добавить заметку.</div>`;
+
+  // store selected color in state when opening
+  if (selected) state.toothColor = selectedColor;
 
   return `
     <div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
         <div>
           <div style="font-weight:700">Зубная формула</div>
-          <div class="muted small">Верхняя и нижняя челюсти. Нажмите на зуб, чтобы оставить заметку.</div>
+          <div class="muted small">Верхняя и нижняя челюсти. Нажмите на зуб, чтобы отметить состояние цветом и оставить заметку.</div>
         </div>
         <div class="muted small">Отмечено зубов: <b>${notes.length}</b></div>
       </div>
@@ -1493,7 +1557,11 @@ function renderPatientTeeth(p, notes){
           <div class="tooth-gap"></div>
           ${renderRow(TOOTH_ROWS.upper[1], 'upper')}
         </div>
-        <div style="height:1px;background:#d9e4ec;margin:10px 0;"></div>
+        <div class="tooth-midline">
+          <span>правая</span>
+          <span class="midline"></span>
+          <span>левая</span>
+        </div>
         <div class="tooth-row lower">
           ${renderRow(TOOTH_ROWS.lower[0], 'lower')}
           <div class="tooth-gap"></div>
@@ -1505,7 +1573,7 @@ function renderPatientTeeth(p, notes){
       ${editor}
 
       <div class="tooth-notes-list">
-        <div style="font-weight:700;margin-bottom:10px">Заметки по зубам</div>
+        <div style="font-weight:700;margin-bottom:10px">Отметки по зубам</div>
         ${notesList}
       </div>
     </div>`;
@@ -1521,22 +1589,23 @@ function selectTooth(patientId, tooth){
 
 async function saveToothNote(patientId, tooth){
   const note = val('toothNoteText').trim();
+  const color = state.toothColor || '';
   try{
     await api(`/api/patients/${encodeURIComponent(patientId)}/tooth-notes/${encodeURIComponent(tooth)}`, {
-      method:'PUT', body: JSON.stringify({note})
+      method:'PUT', body: JSON.stringify({note, color})
     });
-    toast(note ? 'Заметка сохранена' : 'Заметка удалена');
-    state.selectedTooth = note ? tooth : null;
+    toast((note || color) ? 'Сохранено' : 'Отметка удалена');
+    state.selectedTooth = (note || color) ? tooth : null;
     await loadPatients();
     render();
   }catch(e){ toast(e.message, true); }
 }
 
 async function deleteToothNote(patientId, tooth){
-  if(!confirm('Удалить заметку по зубу '+tooth+'?')) return;
+  if(!confirm('Удалить отметку по зубу '+tooth+'?')) return;
   try{
     await api(`/api/patients/${encodeURIComponent(patientId)}/tooth-notes/${encodeURIComponent(tooth)}`, {method:'DELETE'});
-    toast('Заметка удалена');
+    toast('Отметка удалена');
     state.selectedTooth = null;
     await loadPatients();
     render();
