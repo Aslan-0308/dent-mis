@@ -15,5 +15,8 @@
   },
   "devDependencies": {
     "jsdom": "^31.3.0"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }
