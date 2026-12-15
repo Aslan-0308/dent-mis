@@ -1,0 +1,19 @@
+{
+  "name": "dent-mis",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DentMIS — система управления стоматологической клиникой",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

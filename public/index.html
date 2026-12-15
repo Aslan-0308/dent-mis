@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f3f52" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DentMIS" />
+  <meta name="description" content="DentMIS — система управления стоматологической клиникой" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <title>DentMIS — система управления стоматологией</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="loginView" class="login-wrap" style="display:none">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="logo">D</div>
+        <div>
+          <h1>DentMIS</h1>
+          <p>Система управления стоматологической клиникой</p>
+        </div>
+      </div>
+      <form id="loginForm" class="login-form">
+        <label>Логин
+          <input id="loginInput" name="login" autocomplete="username" required />
+        </label>
+        <label>Пароль
+          <input id="passwordInput" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <div id="loginError" class="form-error"></div>
+        <button type="submit" class="btn primary full">Войти</button>
+      </form>
+      <div class="login-hint">
+        Демо-доступы: <code>owner/owner123</code>, <code>admin/admin123</code>, <code>doctor1/doctor123</code>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="app" style="display:none">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">D</div>
+        <div>
+          <div class="brand-name">DentMIS</div>
+          <div class="brand-sub">Стоматология</div>
+        </div>
+      </div>
+      <nav class="nav" id="mainNav">
+        <button data-page="dashboard" class="nav-item active"><span class="ico">⌂</span>Главная</button>
+        <button data-page="schedule" class="nav-item"><span class="ico">📅</span>Расписание</button>
+        <button data-page="patients" class="nav-item"><span class="ico">👤</span>Пациенты</button>
+        <button data-page="payments" class="nav-item"><span class="ico">₽</span>Оплаты</button>
+        <button data-page="reports" class="nav-item"><span class="ico">📊</span>Отчеты</button>
+        <div class="nav-section">Клиника</div>
+        <button data-page="materials" class="nav-item"><span class="ico">📦</span>Склад / Материалы</button>
+        <button data-page="lab" class="nav-item"><span class="ico">🦷</span>Лаборатория</button>
+        <button data-page="payroll" class="nav-item"><span class="ico">💰</span>Зарплата</button>
+        <button data-page="tasks" class="nav-item"><span class="ico">☑</span>CRM / Задачи</button>
+        <button data-page="marketing" class="nav-item"><span class="ico">📣</span>Маркетинг</button>
+        <div class="nav-section manager-only">Администрирование</div>
+        <button data-page="users" class="nav-item manager-only"><span class="ico">⚙</span>Сотрудники</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="userbox">
+          <div class="avatar" id="userAvatar">U</div>
+          <div class="userbox-meta">
+            <div id="userName" class="userbox-name"></div>
+            <div id="userRole" class="userbox-role"></div>
+          </div>
+        </div>
+        <button id="logoutBtn" class="btn ghost small full">Выйти</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">Главная</h2>
+          <div id="pageSub" class="page-sub">Обзор клиники</div>
+        </div>
+        <div class="topbar-right">
+          <div class="date-pill" id="todayPill"></div>
+        </div>
+      </header>
+      <div class="content" id="content"></div>
+    </main>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

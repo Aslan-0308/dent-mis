@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: dentmis
+    runtime: node
+    plan: starter
+    buildCommand: "echo no-build"
+    startCommand: "node server.mjs"
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: NODE_VERSION
+        value: "24"
+    disk:
+      name: dentmis-data
+      mountPath: /var/data
+      sizeGB: 1
