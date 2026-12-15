@@ -176,7 +176,7 @@ async function renderDashboard(c){
       <div class="card stat"><div class="label">Приемов сегодня</div><div class="value">${appts.length}</div><div class="delta">${done} завершено, ${waiting} в работе</div></div>
       <div class="card stat"><div class="label">Выручка сегодня</div><div class="value">${fmtMoney(revenueToday)}</div><div class="delta">по завершенным приемам</div></div>
       <div class="card stat"><div class="label">Выручка за 7 дней</div><div class="value">${fmtMoney(sumR.revenue?.total||0)}</div><div class="delta">${sumR.revenue?.count||0} визитов</div></div>
-      <div class="card stat"><div class="label">Оплаты за 7 дней</div><div class="value">${fmtMoney(sumR.payments?.total||0)}</div><div class="delta">${sumR.payments?.count||0} платежей</div></div>
+      <div class="card stat"><div class="label">Пациентов в базе</div><div class="value">${state.patients.length}</div><div class="delta">всего записей</div></div>
     </div>
 
     ${recalls.length ? `
@@ -456,7 +456,6 @@ async function renderPatientDetail(p){
               <div class="muted">${esc(p.phone||'телефон не указан')}${p.source_name?` · источник: ${esc(p.source_name)}`:''}</div>
               <div class="p-meta">
                 <div><b>Дата рождения:</b> ${fmtDate(p.birth)} ${age?`(${age} лет)`:''} ${p.gender?`· ${esc(p.gender)}`:''}</div>
-                <div><b>Адрес:</b> ${esc(p.address||'—')}</div>
                 <div><b>Комментарий:</b> ${esc(p.note||'нет')}</div>
               </div>
             </div>
@@ -480,7 +479,7 @@ async function renderPatientDetail(p){
     </div>
     <div class="panel">
       <div class="tabs">
-        ${[['card','Карта/план'],['teeth','Зубная формула'],['visits','Приемы'],['plan','План лечения'],['files','Фото/файлы'],['payments','Оплаты']].map(([k,label])=>
+        ${[['card','Карта/план'],['teeth','Зубная формула'],['visits','Приемы'],['plan','План лечения'],['files','Фото/файлы']].map(([k,label])=>
           `<button class="tab ${tab===k?'active':''}" onclick="state.patientTab='${k}';render()">${label}</button>`).join('')}
       </div>
       <div class="panel-b" id="patientTabBody">${tabBody}</div>
@@ -492,7 +491,6 @@ async function renderPatientTab(tab, p, ctx){
   if(tab==='visits') return renderPatientVisits(p, ctx.visits);
   if(tab==='plan') return renderPatientPlans(p, ctx.plans);
   if(tab==='files') return renderPatientFiles(p, ctx.files);
-  if(tab==='payments') return renderPatientPayments(p, ctx.pays);
   // card
   const last = ctx.visits[0];
   return `
@@ -632,7 +630,6 @@ function openPatientModal(id){
         <div class="field"><label>Пол</label><select id="pGender"><option value="">—</option><option ${p?.gender==='Ж'?'selected':''}>Ж</option><option ${p?.gender==='М'?'selected':''}>М</option></select></div>
         <div class="field"><label>Источник обращения</label><select id="pSource">${srcOpts}</select></div>
       </div>
-      <div class="field" style="margin-top:12px"><label>Адрес</label><input id="pAddr" value="${esc(p?.address||'')}"></div>
       <div class="field" style="margin-top:12px"><label>Комментарий / аллергии</label><textarea id="pNote">${esc(p?.note||'')}</textarea></div>
     </div>
     <div class="modal-f">
@@ -642,7 +639,7 @@ function openPatientModal(id){
     </div>`);
 }
 async function savePatient(id){
-  const body={last:val('pLast'),first:val('pFirst'),middle:val('pMiddle'),phone:val('pPhone'),birth:val('pBirth'),gender:val('pGender'),source_id:val('pSource')||null,address:val('pAddr'),note:val('pNote')};
+  const body={last:val('pLast'),first:val('pFirst'),middle:val('pMiddle'),phone:val('pPhone'),birth:val('pBirth'),gender:val('pGender'),source_id:val('pSource')||null,address:'',note:val('pNote')};
   if(!body.last && !body.first){ toast('Укажите фамилию или имя', true); return; }
   try{
     if(id) await api(`/api/patients/${id}`,{method:'PUT',body:JSON.stringify(body)});
